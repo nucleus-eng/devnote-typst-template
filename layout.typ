@@ -51,6 +51,8 @@
     let page = here().page()
     let marks = query(<margin-link>).filter(m => m.location().page() == page)
       .sorted(key: m => m.location().position().y.pt())
+    let heads = query(heading).filter(h => h.location().page() == page and h.level <= 2)
+      .map(h => (top: h.location().position().y - 6pt, bottom: h.location().position().y + if h.level == 1 { 18pt } else { 12pt }))
     let seen = ()
     let y = 0pt
     for m in marks {
@@ -62,9 +64,16 @@
         set par(leading: 0.35em, justify: false)
         text(font: sans, size: 6pt, fill: accent, hyphenate: false, address)
       })
-      y = calc.max(m.location().position().y - 7pt, y)
-      place(top + left, dx: ml, dy: y, note)
-      y += measure(note).height + 3pt
+      let tall = measure(note).height
+      let at = calc.max(m.location().position().y - 7pt, y)
+      for h in heads {
+        if at < h.bottom and at + tall > h.top {
+          // Move up if there is room above the heading, otherwise below it.
+          at = if h.top - tall >= y { h.top - tall } else { h.bottom }
+        }
+      }
+      place(top + left, dx: ml, dy: at, note)
+      y = at + tall + 3pt
     }
   }
 
@@ -219,11 +228,13 @@
     }
     if items.len() > 0 {
       v(18pt)
+      plain.update(true)
       block(breakable: false, wide(grid(columns: (side, gap, 1fr), [], [],
         {
           line(length: 100%, stroke: 0.4pt + linenumber-grey); v(5pt)
           grid(columns: (1fr,) * items.len(), column-gutter: 12pt, ..items)
         })))
+      plain.update(false)
     }
   }
   let front = block(width: side, {
@@ -261,7 +272,8 @@
       pad(top: 1pt, context {
         let h = counter(heading).get()
         let n = para.get().first()
-        let address = if h.len() >= 2 and h.at(1) > 0 { str(h.at(0)) + "." + str(h.at(1)) + "." + str(n) } else { str(h.at(0)) + "." + str(n) }
+        let split = query(heading.where(level: 2)).any(s => counter(heading).at(s.location()).first() == h.at(0))
+        let address = if h.len() >= 2 and h.at(1) > 0 { str(h.at(0)) + "." + str(h.at(1)) + "." + str(n) } else if split { str(h.at(0)) + ".0." + str(n) } else { str(h.at(0)) + "." + str(n) }
         // Right-aligned and out of flow, so a longer address grows leftwards into the margin
         // instead of running into the line numbers.
         place(top + right, dx: -22pt, text(size: 6.5pt, address))
