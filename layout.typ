@@ -18,6 +18,9 @@
 #let ml = 0.6in
 #let mr = 0.75in
 
+// The plain text of a piece of content.
+#let flat(c) = if type(c) == str { c } else if c.has("text") { flat(c.text) } else if c.has("children") { c.children.map(flat).join("") } else if c.has("body") { flat(c.body) } else if c.has("child") { flat(c.child) } else if c == [ ] { " " } else { "" }
+
 #let devnote(
   frontmatter: (),
   version: none, // archive revision this PDF was built from, e.g. a git hash
@@ -42,7 +45,30 @@
   if page-start != none { counter(page).update(page-start) }
   state("THEME").update((color: accent, font: sans.at(0)))
 
-  set page(paper: paper-size, margin: (left: ml + left-col, right: mr, top: 0.95in, bottom: 0.75in),
+  // Narrow enough to clear the paragraph numbers in the same column.
+  let note-width = 0.8in
+  let margin-notes = context {
+    let page = here().page()
+    let marks = query(<margin-link>).filter(m => m.location().page() == page)
+      .sorted(key: m => m.location().position().y.pt())
+    let seen = ()
+    let y = 0pt
+    for m in marks {
+      if m.value in seen { continue }
+      seen.push(m.value)
+      let address = m.value.replace(regex("^https?://"), "")
+        .replace(regex("[/_=&?.%-]|[^/_=&?.%-]{14}"), c => c.text + "\u{200b}")
+      let note = block(width: note-width, {
+        set par(leading: 0.35em, justify: false)
+        text(font: sans, size: 6pt, fill: accent, hyphenate: false, address)
+      })
+      y = calc.max(m.location().position().y - 7pt, y)
+      place(top + left, dx: ml, dy: y, note)
+      y += measure(note).height + 3pt
+    }
+  }
+
+  set page(paper: paper-size, foreground: margin-notes, margin: (left: ml + left-col, right: mr, top: 0.95in, bottom: 0.75in),
     header: context wide({
       set text(font: mono, size: 5.9pt)
       let record = if number != none [Nucleus DN #number] else [Nucleus DevNote]
@@ -64,27 +90,22 @@
 
   // Outbound links: set in the accent colour, with the address printed in the
   // left margin beside the line that cites it, so a printout still shows where it points.
-  let used = state("margin-used", (0, 0pt))
+  // A link gets no note when its text already is the address or a DOI, or when it
+  // points at a file inside the site. A page's notes are laid out together (see
+  // `foreground` above), so they never print over each other.
   let plain = state("plain-links", false)
+  let printed(it) = {
+    let t = lower(flat(it.body)).trim()
+    let host = lower(it.dest).replace(regex("^https?://(www\\.)?"), "").split("/").first()
+    t.starts-with(regex("(https?://|www\\.|doi:|10\\.\\d)")) or t.starts-with(regex("[a-z0-9-]+(\\.[a-z0-9-]+)+/")) or t.trim("/").replace("www.", "") == host
+  }
   show link: it => {
     if type(it.dest) != str { return text(weight: "bold", it) }
     if it.dest.contains("\\") { return link(it.dest.replace("\\", ""), it.body) }
     text(fill: accent, it)
-    sym.wj
-    box(width: 0pt, context {
-      if plain.get() or it.dest.starts-with("mailto:") { return }
-      let p = here().position()
-      let note = block(width: side - 0.18in, {
-        set par(leading: 0.35em)
-        text(size: 6pt, fill: accent, hyphenate: false,
-          it.dest.replace("https://", "").replace("/", "/\u{200b}").replace("%", "\u{200b}%"))
-      })
-      let h = measure(note).height
-      let last = used.get()
-      let y = if last.first() == p.page { calc.max(p.y - 7pt, last.last()) } else { p.y - 7pt }
-      used.update((p.page, y + h + 3pt))
-      place(top + left, dx: ml - p.x, dy: y - p.y, note)
-    })
+    if it.dest.starts-with(regex("https?://")) and not printed(it) {
+      context if not plain.get() [#metadata(it.dest)<margin-link>]
+    }
   }
   show ref: set text(weight: "bold")
 
@@ -127,21 +148,25 @@
   set figure.caption(separator: [. ])
   set table(stroke: (x, y) => (bottom: 0.4pt + ink), inset: (x: 3pt, y: 3.8pt))
   show table: set text(size: 7.8pt, number-width: "tabular")
-  show figure: it => block(above: 15pt, below: 15pt, width: 100%, breakable: false, {
-    quiet.update(true)
-    wide(grid(columns: (side, gap, 1fr),
+  // A figure stays on one page, unless it is too tall to fit on one.
+  show figure: it => layout(size => {
+    let body = wide(grid(columns: (side, gap, 1fr),
       align: (left + top, left, if it.kind == "table" { left } else { center }),
       it.caption, [], it.body))
-    quiet.update(false)
+    let tall = measure(block(width: size.width, body)).height > size.height
+    block(above: 15pt, below: 15pt, width: 100%, breakable: tall, {
+      quiet.update(true)
+      body
+      quiet.update(false)
+    })
   })
 
   // Title
   wide({
-    set par(leading: 0.35em)
     line(length: 100%, stroke: 0.6pt + ink)
     v(6pt)
-    text(size: 22pt, weight: "bold", title)
-    if subtitle != none { linebreak(); text(size: 12pt, subtitle) }
+    block(below: 0pt, { set text(size: 22pt, weight: "bold"); set par(leading: 0.5em); title })
+    if subtitle != none { block(above: 11pt, below: 0pt, { set text(size: 12pt); set par(leading: 0.5em); subtitle }) }
     v(14pt)
   })
 
@@ -168,7 +193,6 @@
   }
   let corresponding = fm.authors.filter(a => "email" in a).at(0, default: none)
   let note-style(it) = {
-    show: x => { plain.update(true); x; plain.update(false) }
     set text(size: 6.4pt)
     set par(leading: 0.45em, justify: false, spacing: 0.7em)
     it
@@ -212,9 +236,7 @@
     // The licence is stated up front in one line, linked to the Nucleus licence scheme;
     // the longer statements close the note.
     if license != none {
-      plain.update(true)
       aside[License: #link("https://docs.nucleus.engineering/license", license.id)]
-      plain.update(false)
       parbreak()
     }
     v(8pt)
@@ -222,8 +244,10 @@
     notes
   })
   // Without an abstract the contents take its place beside the front matter.
+  plain.update(true)
   wide(grid(columns: (side, gap, 1fr), front, [],
     if abstract != none { micro[Abstract]; parbreak(); abstract } else { toc(3.6in) }))
+  plain.update(false)
 
   // Every body paragraph is numbered (section.paragraph), and every line is
   // numbered continuously through the note so any claim can be cited as "line 47".
@@ -250,7 +274,7 @@
   }
 
   set bibliography(title: [References], style: "ieee")
-  show bibliography: it => { set text(7pt); set block(spacing: 0.9em); it }
+  show bibliography: it => { plain.update(true); set text(7pt); set block(spacing: 0.9em); it; plain.update(false) }
   body
   end-notes
 }

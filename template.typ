@@ -19,8 +19,9 @@
 }
 // MyST tab sets have no paper equivalent: print each tab in turn under its own label
 #let tabSet(body) = body
-#let tabItem(body, heading: none) = block(breakable: false, width: 100%, {
-  if heading != none { pad(left: gutter, text(weight: "bold", heading)) }
+// A tab can hold more than a page, so it may split; its label stays with what follows.
+#let tabItem(body, heading: none) = block(width: 100%, {
+  if heading != none { block(sticky: true, pad(left: gutter, text(weight: "bold", heading))) }
   body
 })
 
