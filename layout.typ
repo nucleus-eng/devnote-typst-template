@@ -46,10 +46,10 @@
     header: context wide({
       set text(font: mono, size: 5.9pt)
       let record = if number != none [Nucleus DN #number] else [Nucleus DevNote]
-      grid(columns: (left-col, 1fr, auto),
-        upper[#record#if version != none [ \/ #version]],
+      grid(columns: (left-col, 1fr, auto), column-gutter: 1em,
+        upper(record),
         if counter(page).get().first() > 1 { upper(short-title) },
-        [#counter(page).display() \/ #counter(page).final().first()])
+        align(right, upper[#if version != none [#version #h(1.2em)]#counter(page).display() \/ #counter(page).final().first()]))
     }),
     footer-descent: 8pt,
     footer: context wide({
@@ -123,7 +123,7 @@
 
   // Figures and tables: caption in the left column, content in the right.
   let quiet = state("quiet", false)
-  show figure.caption: it => { set align(left); set par(leading: 0.45em, justify: false); aside(it) }
+  show figure.caption: it => { set align(left); set par(leading: 0.45em, justify: false); plain.update(true); aside(it); plain.update(false) }
   set figure.caption(separator: [. ])
   set table(stroke: (x, y) => (bottom: 0.4pt + ink), inset: (x: 3pt, y: 3.8pt))
   show table: set text(size: 7.8pt, number-width: "tabular")
