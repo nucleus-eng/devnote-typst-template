@@ -1,0 +1,256 @@
+// Nucleus DevNote layout.
+//
+// Principles: sets the author's text verbatim; every element earns its place;
+// prints in black plus one dark green that stays legible in greyscale.
+// Apparatus (numbers, links, captions, front matter) lives in a left column,
+// the author's text in the right.
+#import "@preview/pubmatter:0.2.2"
+
+#let ink = black
+#let accent = rgb("#0a6645") // outbound links and the theme colour
+#let sans = ("B612", "TeX Gyre Heros", "Liberation Sans", "Helvetica", "Arial")
+#let mono = ("TeX Gyre Cursor", "Liberation Mono", "Courier New", "Courier")
+#let linenumber-grey = rgb("#777777")
+
+#let micro(t) = text(size: 5.6pt, weight: "bold", tracking: 0.14em, upper(t))
+#let side = 1.6in // width of the left column
+#let gap = 0.25in
+#let ml = 0.6in
+#let mr = 0.75in
+
+#let devnote(
+  frontmatter: (),
+  version: none, // archive revision this PDF was built from, e.g. a git hash
+  number: none, // DevNote number, e.g. "003"
+  paper-size: "us-letter",
+  page-start: none,
+  body,
+) = {
+  let fm = pubmatter.load(frontmatter)
+  let title = fm.title
+  let short-title = frontmatter.at("short-title", default: title)
+  let subtitle = frontmatter.at("subtitle", default: none)
+  let abstracts = fm.at("abstracts", default: none)
+  let abstract = if abstracts != none and abstracts.len() > 0 { abstracts.at(0).content } else { none }
+  let license = fm.at("license", default: none)
+  let github = frontmatter.at("github", default: fm.at("github", default: none))
+  let left-col = side + gap
+  let wide(it) = pad(left: -left-col, it)
+  let aside(t) = text(size: 7.3pt, t)
+
+  set document(title: title, author: fm.authors.map(a => a.name))
+  if page-start != none { counter(page).update(page-start) }
+  state("THEME").update((color: accent, font: sans.at(0)))
+
+  set page(paper: paper-size, margin: (left: ml + left-col, right: mr, top: 0.95in, bottom: 0.75in),
+    header: context wide({
+      set text(font: mono, size: 5.9pt)
+      let record = if number != none [Nucleus DN #number] else [Nucleus DevNote]
+      grid(columns: (left-col, 1fr, auto), column-gutter: 1em,
+        upper(record),
+        if counter(page).get().first() > 1 { upper(short-title) },
+        align(right, upper[#if version != none [#version #h(1.2em)]#counter(page).display() \/ #counter(page).final().first()]))
+    }),
+    footer-descent: 8pt,
+    footer: context wide({
+      set text(font: mono, size: 5.6pt, tracking: 0.04em)
+      let parts = ()
+      if fm.at("doi", default: none) != none { parts.push(upper[doi.org/#fm.doi]) }
+      if license != none { parts.push(upper(license.id)) }
+      parts.join(h(1em))
+    }))
+  set text(font: sans, size: 9.3pt, fill: ink, lang: "en")
+  set par(leading: 0.62em, spacing: 0.95em)
+
+  // Outbound links: set in the accent colour, with the address printed in the
+  // left margin beside the line that cites it, so a printout still shows where it points.
+  let used = state("margin-used", (0, 0pt))
+  let plain = state("plain-links", false)
+  show link: it => {
+    if type(it.dest) != str { return text(weight: "bold", it) }
+    if it.dest.contains("\\") { return link(it.dest.replace("\\", ""), it.body) }
+    text(fill: accent, it)
+    sym.wj
+    box(width: 0pt, context {
+      if plain.get() or it.dest.starts-with("mailto:") { return }
+      let p = here().position()
+      let note = block(width: side - 0.18in, {
+        set par(leading: 0.35em)
+        text(size: 6pt, fill: accent, hyphenate: false,
+          it.dest.replace("https://", "").replace("/", "/\u{200b}").replace("%", "\u{200b}%"))
+      })
+      let h = measure(note).height
+      let last = used.get()
+      let y = if last.first() == p.page { calc.max(p.y - 7pt, last.last()) } else { p.y - 7pt }
+      used.update((p.page, y + h + 3pt))
+      place(top + left, dx: ml - p.x, dy: y - p.y, note)
+    })
+  }
+  show ref: set text(weight: "bold")
+
+  // Headings: level 1 is a black bar, level 2 a bold line, level 3 a bold italic run.
+  set heading(numbering: "1.1")
+  show heading: it => {
+    let num = if it.numbering != none { counter(heading).display() }
+    if it.level == 1 {
+      block(above: 20pt, below: 9pt, sticky: true, width: 100%, wide({
+        set par(leading: 0.4em)
+        set par.line(numbering: none)
+        block(fill: ink, width: 100%, inset: (x: 5pt, y: 4.5pt), grid(columns: (side - 5pt, gap, 1fr),
+          text(font: mono, size: 9pt, fill: white, weight: "bold", num), [],
+          text(size: 11pt, weight: "bold", fill: white, it.body)))
+      }))
+    } else if it.level == 2 {
+      block(above: 16pt, below: 7pt, sticky: true, width: 100%, wide({
+        set par(leading: 0.4em)
+        set par.line(numbering: none)
+        grid(columns: (side, gap, 1fr),
+          text(font: mono, size: 8pt, weight: "bold", num), [],
+          text(size: 10pt, weight: "bold", it.body))
+      }))
+    } else {
+      block(above: 11pt, below: 5pt, sticky: true, text(weight: "bold", style: "italic", it.body))
+    }
+  }
+  set list(indent: 0pt, marker: [–])
+  set enum(indent: 0pt)
+  set math.equation(numbering: "(1)")
+  show math.equation: set block(spacing: 1em)
+  show raw.where(block: true): it => {
+    set text(size: 7pt)
+    block(width: 100%, inset: (left: 8pt, y: 4pt), stroke: (left: 0.6pt + ink), it)
+  }
+
+  // Figures and tables: caption in the left column, content in the right.
+  let quiet = state("quiet", false)
+  show figure.caption: it => { set align(left); set par(leading: 0.45em, justify: false); plain.update(true); aside(it); plain.update(false) }
+  set figure.caption(separator: [. ])
+  set table(stroke: (x, y) => (bottom: 0.4pt + ink), inset: (x: 3pt, y: 3.8pt))
+  show table: set text(size: 7.8pt, number-width: "tabular")
+  show figure: it => block(above: 15pt, below: 15pt, width: 100%, breakable: false, {
+    quiet.update(true)
+    wide(grid(columns: (side, gap, 1fr),
+      align: (left + top, left, if it.kind == "table" { left } else { center }),
+      it.caption, [], it.body))
+    quiet.update(false)
+  })
+
+  // Title
+  wide({
+    set par(leading: 0.35em)
+    line(length: 100%, stroke: 0.6pt + ink)
+    v(6pt)
+    text(size: 22pt, weight: "bold", title)
+    if subtitle != none { linebreak(); text(size: 12pt, subtitle) }
+    v(14pt)
+  })
+
+  // Front matter, left column.
+  let toc(w) = context block(width: w, {
+    micro[Contents]; v(3pt)
+    for h in query(heading.where(level: 1)) {
+      block(above: 5pt, below: 5pt, link(h.location(), text(size: 7.3pt, weight: "regular",
+        grid(columns: (12pt, 1fr, 10pt),
+          strong(if h.numbering != none { str(counter(heading).at(h.location()).first()) }),
+          h.body, align(right, str(h.location().page()))))))
+    }
+  })
+  let many-affs = fm.affiliations.len() > 1
+  let authors-block = {
+    aside({
+      fm.authors.map(a => {
+        strong(a.name)
+        if many-affs and "affiliations" in a { super(a.affiliations.map(x => str(x.index)).join(",")) }
+      }).join(", ")
+      linebreak()
+      fm.affiliations.map(a => [#if many-affs [#super(str(a.index))]#a.name]).join(linebreak())
+    })
+  }
+  let corresponding = fm.authors.filter(a => "email" in a).at(0, default: none)
+  let note-style(it) = {
+    show: x => { plain.update(true); x; plain.update(false) }
+    set text(size: 6.4pt)
+    set par(leading: 0.45em, justify: false, spacing: 0.7em)
+    it
+  }
+  // Short note stays beside the abstract; the licence and availability statements
+  // are verbatim but long, so they close the document instead of stretching page 1.
+  let notes = note-style({
+    if corresponding != none {
+      micro[Correspondence]; linebreak()
+      corresponding.name; linebreak(); link("mailto:" + corresponding.email, corresponding.email); parbreak()
+    }
+  })
+  let end-notes = {
+    let items = ()
+    if license != none {
+      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(fm) }))
+    }
+    if license != none and license.id == "CERN-OHL-P-2.0" {
+      items.push(note-style({ micro[Open source]; linebreak()
+        [The materials and processes described in this article are distributed under the terms of the #link("https://gitlab.com/ohwr/project/cernohl/-/wikis/uploads/98ff9662c7ce4252ec91104118c2af8e/cern_ohl_p_v2.pdf", "CERN Open Hardware License Permissive 2.0"), which enables reusers to make and convey any component or device that apply the information made explicitly available under this license, so long as all notices are retained.] }))
+    }
+    if github != none {
+      items.push(note-style({ micro[Data availability]; linebreak(); [Source code available:]; linebreak(); link(github, github) }))
+    }
+    if items.len() > 0 {
+      v(18pt)
+      block(breakable: false, wide(grid(columns: (side, gap, 1fr), [], [],
+        {
+          line(length: 100%, stroke: 0.4pt + linenumber-grey); v(5pt)
+          grid(columns: (1fr,) * items.len(), column-gutter: 12pt, ..items)
+        })))
+    }
+  }
+  let front = block(width: side, {
+    set par(leading: 0.45em, spacing: 0.9em)
+    authors-block; parbreak()
+    if fm.at("date", default: none) != none { aside(fm.date.display("[day padding:none] [month repr:long] [year]")); parbreak() }
+    if fm.at("doi", default: none) != none { aside[doi:#fm.doi]; parbreak() }
+    let kws = fm.at("keywords", default: ())
+    if kws.len() > 0 { aside(kws.join(", ")); parbreak() }
+    // The licence is stated up front in one line, linked to the Nucleus licence scheme;
+    // the longer statements close the note.
+    if license != none {
+      plain.update(true)
+      aside[License: #link("https://docs.nucleus.engineering/license", license.id)]
+      plain.update(false)
+      parbreak()
+    }
+    v(8pt)
+    if abstract != none { toc(side); v(8pt) }
+    notes
+  })
+  // Without an abstract the contents take its place beside the front matter.
+  wide(grid(columns: (side, gap, 1fr), front, [],
+    if abstract != none { micro[Abstract]; parbreak(); abstract } else { toc(3.6in) }))
+
+  // Every body paragraph is numbered (section.paragraph), and every line is
+  // numbered continuously through the note so any claim can be cited as "line 47".
+  let para = counter("para")
+  show heading.where(level: 1): it => { para.update(0); it }
+  show heading.where(level: 2): it => { para.update(0); it }
+  show par: it => context {
+    if quiet.get() { return it }
+    para.step()
+    pad(left: -28pt, grid(columns: (28pt, 1fr),
+      pad(top: 1pt, context {
+        let h = counter(heading).get()
+        let n = para.get().first()
+        let address = if h.len() >= 2 and h.at(1) > 0 { str(h.at(0)) + "." + str(h.at(1)) + "." + str(n) } else { str(h.at(0)) + "." + str(n) }
+        // Right-aligned and out of flow, so a longer address grows leftwards into the margin
+        // instead of running into the line numbers.
+        place(top + right, dx: -22pt, text(size: 6.5pt, address))
+      }),
+      {
+        set par.line(numbering: n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n],
+          number-clearance: 7pt, numbering-scope: "page")
+        it.body
+      }))
+  }
+
+  set bibliography(title: text(10pt, "References"), style: "ieee")
+  show bibliography: it => { set text(7pt); set block(spacing: 0.9em); it }
+  body
+  end-notes
+}
