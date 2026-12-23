@@ -217,7 +217,7 @@
   let end-notes = {
     let items = ()
     if license != none {
-      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(fm) }))
+      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(if license.id in ("CC-BY-4.0", "CERN-OHL-P-2.0") { fm + ("open-access": true) } else { fm }) }))
     }
     if license != none and license.id == "CERN-OHL-P-2.0" {
       items.push(note-style({ micro[Open source]; linebreak()
