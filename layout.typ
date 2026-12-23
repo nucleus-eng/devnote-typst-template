@@ -167,26 +167,39 @@
     })
   }
   let corresponding = fm.authors.filter(a => "email" in a).at(0, default: none)
-  let notes = {
-    show: it => { plain.update(true); it; plain.update(false) }
+  let note-style(it) = {
+    show: x => { plain.update(true); x; plain.update(false) }
     set text(size: 6.4pt)
     set par(leading: 0.45em, justify: false, spacing: 0.7em)
+    it
+  }
+  // Short note stays beside the abstract; the licence and availability statements
+  // are verbatim but long, so they close the document instead of stretching page 1.
+  let notes = note-style({
     if corresponding != none {
       micro[Correspondence]; linebreak()
       corresponding.name; linebreak(); link("mailto:" + corresponding.email, corresponding.email); parbreak()
     }
+  })
+  let end-notes = {
+    let items = ()
     if license != none {
-      micro[Open access]; linebreak()
-      pubmatter.show-copyright(fm); parbreak()
+      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(fm) }))
     }
     if license != none and license.id == "CERN-OHL-P-2.0" {
-      micro[Open source]; linebreak()
-      [The materials and processes described in this article are distributed under the terms of the #link("https://gitlab.com/ohwr/project/cernohl/-/wikis/uploads/98ff9662c7ce4252ec91104118c2af8e/cern_ohl_p_v2.pdf", "CERN Open Hardware License Permissive 2.0"), which enables reusers to make and convey any component or device that apply the information made explicitly available under this license, so long as all notices are retained.]
-      parbreak()
+      items.push(note-style({ micro[Open source]; linebreak()
+        [The materials and processes described in this article are distributed under the terms of the #link("https://gitlab.com/ohwr/project/cernohl/-/wikis/uploads/98ff9662c7ce4252ec91104118c2af8e/cern_ohl_p_v2.pdf", "CERN Open Hardware License Permissive 2.0"), which enables reusers to make and convey any component or device that apply the information made explicitly available under this license, so long as all notices are retained.] }))
     }
     if github != none {
-      micro[Data availability]; linebreak()
-      [Source code available:]; linebreak(); link(github, github); parbreak()
+      items.push(note-style({ micro[Data availability]; linebreak(); [Source code available:]; linebreak(); link(github, github) }))
+    }
+    if items.len() > 0 {
+      v(18pt)
+      block(breakable: false, wide(grid(columns: (side, gap, 1fr), [], [],
+        {
+          line(length: 100%, stroke: 0.4pt + linenumber-grey); v(5pt)
+          grid(columns: (1fr,) * items.len(), column-gutter: 12pt, ..items)
+        })))
     }
   }
   let front = block(width: side, {
@@ -231,4 +244,5 @@
   set bibliography(title: text(10pt, "References"), style: "ieee")
   show bibliography: it => { set text(7pt); set block(spacing: 0.9em); it }
   body
+  end-notes
 }
