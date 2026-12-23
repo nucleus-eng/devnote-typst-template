@@ -8,8 +8,8 @@
 
 #let ink = black
 #let accent = rgb("#0a6645") // outbound links and the theme colour
-#let sans = ("B612", "TeX Gyre Heros", "Liberation Sans", "Helvetica", "Arial")
-#let mono = ("TeX Gyre Cursor", "Liberation Mono", "Courier New", "Courier")
+#let sans = ("B612", "TeX Gyre Heros", "Liberation Sans", "Noto Sans", "DejaVu Sans", "Helvetica", "Arial")
+#let mono = ("TeX Gyre Cursor", "Liberation Mono", "Noto Sans Mono", "DejaVu Sans Mono", "Courier New", "Courier")
 #let linenumber-grey = rgb("#777777")
 
 #let micro(t) = text(size: 5.6pt, weight: "bold", tracking: 0.14em, upper(t))
@@ -249,7 +249,7 @@
       }))
   }
 
-  set bibliography(title: text(10pt, "References"), style: "ieee")
+  set bibliography(title: [References], style: "ieee")
   show bibliography: it => { set text(7pt); set block(spacing: 0.9em); it }
   body
   end-notes
