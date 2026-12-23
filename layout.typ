@@ -254,3 +254,11 @@
   body
   end-notes
 }
+
+// A video cannot be drawn in a PDF, and Typst fails the whole build on one. Print a line in its place.
+// MyST writes a video figure as `image("files/x.mp4")`, so this stands in for Typst's `image`.
+#let image(src, ..args) = if type(src) == str and lower(src).match(regex("\.(mp4|webm|mov)$")) != none {
+  text(size: 0.85em, style: "italic")[Video is not shown in this PDF. See the online version.]
+} else {
+  std.image(src, ..args)
+}

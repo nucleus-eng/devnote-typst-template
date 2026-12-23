@@ -6,7 +6,7 @@ A Typst template for Nucleus Developer Notes (DevNotes), for use with MyST Markd
 
 ## Design
 
-- **The author's text is set verbatim.** The template adds no fields or wording of its own.
+- **The author's text is set verbatim.** The template adds no fields or wording of its own, except a one-line notice where a video cannot be printed.
 - **Apparatus on the left, text on the right.** Front matter, contents, captions and link addresses sit in a left column beside the text they belong to.
 - **Everything is addressable.** Paragraphs carry a section address (`2.1`, `2.1.3`) and every line is numbered, so a claim can be cited as "paragraph 4.2, line 47".
 - **Prints in black and one dark green.** No background colours.
