@@ -209,6 +209,14 @@
     if fm.at("doi", default: none) != none { aside[doi:#fm.doi]; parbreak() }
     let kws = fm.at("keywords", default: ())
     if kws.len() > 0 { aside(kws.join(", ")); parbreak() }
+    // The licence is stated up front in one line, linked to the Nucleus licence scheme;
+    // the longer statements close the note.
+    if license != none {
+      plain.update(true)
+      aside[License: #link("https://docs.nucleus.engineering/license", license.id)]
+      plain.update(false)
+      parbreak()
+    }
     v(8pt)
     if abstract != none { toc(side); v(8pt) }
     notes
