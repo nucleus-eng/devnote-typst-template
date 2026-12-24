@@ -157,6 +157,11 @@
   set figure.caption(separator: [. ])
   set table(stroke: (x, y) => (bottom: 0.4pt + ink), inset: (x: 3pt, y: 3.8pt))
   show table: set text(size: 7.8pt, number-width: "tabular")
+  // DNA and RNA sequences have no spaces, so give them places to wrap inside a cell.
+  show table: it => {
+    show regex("[ACGTUNacgtun]{12,}"): m => m.text.clusters().chunks(6).map(c => c.join()).join("\u{200b}")
+    it
+  }
   // A figure stays on one page, unless it is too tall to fit on one.
   show figure: it => layout(size => {
     let body = wide(grid(columns: (side, gap, 1fr),
