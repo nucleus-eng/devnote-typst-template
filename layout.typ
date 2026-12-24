@@ -53,6 +53,12 @@
       .sorted(key: m => m.location().position().y.pt())
     let heads = query(heading).filter(h => h.location().page() == page and h.level <= 2)
       .map(h => (top: h.location().position().y - 6pt, bottom: h.location().position().y + if h.level == 1 { 18pt } else { 12pt }))
+    // Figure and table captions share the left column, so notes keep clear of them too.
+    let captions = query(figure).filter(f => f.location().page() == page and f.caption != none).map(f => {
+      let top = f.location().position().y
+      (top: top - 7pt, bottom: top + measure(block(width: side, f.caption)).height + 3pt)
+    })
+    let taken = (heads + captions).sorted(key: z => z.top.pt())
     let seen = ()
     let y = 0pt
     for m in marks {
@@ -66,10 +72,12 @@
       })
       let tall = measure(note).height
       let at = calc.max(m.location().position().y - 7pt, y)
-      for h in heads {
+      for h in taken {
         if at < h.bottom and at + tall > h.top {
-          // Move up if there is room above the heading, otherwise below it.
-          at = if h.top - tall >= y { h.top - tall } else { h.bottom }
+          // Move up if there is free room above, otherwise below it.
+          let up = h.top - tall
+          let free = up >= y and taken.all(z => up >= z.bottom or up + tall <= z.top)
+          at = if free { up } else { h.bottom }
         }
       }
       place(top + left, dx: ml, dy: at, note)
@@ -156,17 +164,19 @@
   show figure.caption: it => { set align(left); set par(leading: 0.45em, justify: false); plain.update(true); aside(it); plain.update(false) }
   set figure.caption(separator: [. ])
   set table(stroke: (x, y) => (bottom: 0.4pt + ink), inset: (x: 3pt, y: 3.8pt))
-  show table: set text(size: 7.8pt, number-width: "tabular")
+  show table: set text(size: 7.8pt, number-width: "tabular", hyphenate: true)
   // DNA and RNA sequences have no spaces, so give them places to wrap inside a cell.
   show table: it => {
-    show regex("[ACGTUNacgtun]{12,}"): m => m.text.clusters().chunks(6).map(c => c.join()).join("\u{200b}")
+    show regex("[ACGTUNacgtun]{12,}"): m => text(hyphenate: false, m.text.clusters().chunks(6).map(c => c.join()).join("\u{200b}"))
     it
   }
   // A figure stays on one page, unless it is too tall to fit on one.
   show figure: it => layout(size => {
+    // A figure with nothing to draw (an interactive viewer) puts its caption and notice in the main column.
+    let empty = measure(block(width: size.width, it.body)).height < 1pt
     let body = wide(grid(columns: (side, gap, 1fr),
-      align: (left + top, left, if it.kind == "table" { left } else { center }),
-      it.caption, [], it.body))
+      align: (left + top, left, if it.kind == "table" or empty { left } else { center }),
+      ..if empty { ([], [], it.caption) } else { (it.caption, [], it.body) }))
     let tall = measure(block(width: size.width, body)).height > size.height
     block(above: 15pt, below: 15pt, width: 100%, breakable: tall, {
       quiet.update(true)
