@@ -164,9 +164,11 @@
   }
   // A figure stays on one page, unless it is too tall to fit on one.
   show figure: it => layout(size => {
+    // A figure with nothing to draw (an interactive viewer) puts its caption and notice in the main column.
+    let empty = measure(block(width: size.width, it.body)).height < 1pt
     let body = wide(grid(columns: (side, gap, 1fr),
-      align: (left + top, left, if it.kind == "table" { left } else { center }),
-      it.caption, [], it.body))
+      align: (left + top, left, if it.kind == "table" or empty { left } else { center }),
+      ..if empty { ([], [], it.caption) } else { (it.caption, [], it.body) }))
     let tall = measure(block(width: size.width, body)).height > size.height
     block(above: 15pt, below: 15pt, width: 100%, breakable: tall, {
       quiet.update(true)
