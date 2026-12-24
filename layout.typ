@@ -48,23 +48,25 @@
   // Narrow enough to clear the paragraph numbers in the same column.
   let note-width = 0.8in
   let margin-notes = context {
-    let page = here().page()
-    let marks = query(<margin-link>).filter(m => m.location().page() == page)
+    let bottom = page.height - 0.75in
+    let number = here().page()
+    let marks = query(<margin-link>).filter(m => m.location().page() == number)
       .sorted(key: m => m.location().position().y.pt())
-    let heads = query(heading).filter(h => h.location().page() == page and h.level <= 2)
+    let heads = query(heading).filter(h => h.location().page() == number and h.level <= 2)
       .map(h => (top: h.location().position().y - 6pt, bottom: h.location().position().y + if h.level == 1 { 18pt } else { 12pt }))
     // Figure and table captions share the left column, so notes keep clear of them too.
-    let captions = query(figure).filter(f => f.location().page() == page and f.caption != none).map(f => {
+    let captions = query(figure).filter(f => f.location().page() == number and f.caption != none).map(f => {
       let top = f.location().position().y
       (top: top - 7pt, bottom: top + measure(block(width: side, f.caption)).height + 3pt)
     })
     let taken = (heads + captions).sorted(key: z => z.top.pt())
     let seen = ()
     let y = 0pt
+    let notes = ()
     for m in marks {
       if m.value in seen { continue }
       seen.push(m.value)
-      let address = m.value.replace(regex("^https?://"), "")
+      let address = m.value.replace(regex("^https?://"), "").replace(regex("[?&](srsltid|utm_[a-z]+)=[^&#]*"), "")
         .replace(regex("[/_=&?.%-]|[^/_=&?.%-]{14}"), c => c.text + "\u{200b}")
       let note = block(width: note-width, {
         set par(leading: 0.35em, justify: false)
@@ -80,8 +82,15 @@
           at = if free { up } else { h.bottom }
         }
       }
-      place(top + left, dx: ml, dy: at, note)
+      notes.push((at: at, tall: tall, note: note))
       y = at + tall + 3pt
+    }
+    // Notes that ran past the foot of the page move back up, last one first.
+    let limit = bottom
+    for n in notes.rev() {
+      let at = calc.min(n.at, limit - n.tall)
+      place(top + left, dx: ml, dy: at, n.note)
+      limit = at - 3pt
     }
   }
 
@@ -156,6 +165,10 @@
   show math.equation: set block(spacing: 1em)
   show raw.where(block: true): it => {
     set text(size: 7pt)
+    // A sequence on one long line needs places to wrap, or it runs off the page.
+    show raw.line: line => if line.text.len() > 60 and line.text.match(regex("^[ACGTUNacgtun]+$")) != none {
+      line.text.clusters().chunks(10).map(c => c.join()).join("\u{200b}")
+    } else { line }
     block(width: 100%, inset: (left: 8pt, y: 4pt), stroke: (left: 0.6pt + ink), it)
   }
 
@@ -167,11 +180,18 @@
   show table: set text(size: 7.8pt, number-width: "tabular", hyphenate: true)
   // DNA and RNA sequences have no spaces, so give them places to wrap inside a cell.
   show table: it => {
+    // A dozen or more columns only fit the main column in small type with tight cells.
+    set text(size: 5.3pt) if it.columns.len() >= 12
+    set table(inset: (x: 1.2pt, y: 3pt)) if it.columns.len() >= 12
     show regex("[ACGTUNacgtun]{12,}"): m => text(hyphenate: false, m.text.clusters().chunks(6).map(c => c.join()).join("\u{200b}"))
     it
   }
   // A figure stays on one page, unless it is too tall to fit on one.
-  show figure: it => layout(size => {
+  show figure: it => {
+    // MyST's callout boxes make every block unbreakable, which would pile a long
+    // table up at the foot of the page. The block below decides for itself.
+    set block(breakable: true)
+    layout(size => {
     // A figure with nothing to draw (an interactive viewer) puts its caption and notice in the main column.
     let empty = measure(block(width: size.width, it.body)).height < 1pt
     let body = wide(grid(columns: (side, gap, 1fr),
@@ -183,7 +203,8 @@
       body
       quiet.update(false)
     })
-  })
+    })
+  }
 
   // Title
   wide({
