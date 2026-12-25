@@ -26,6 +26,12 @@ options:
   - id: number
     type: string
     description: DevNote number, for example "003". Printed in the page header.
+  - id: record
+    type: string
+    description: Label at the left of the page header, for example "Nucleus Protocol". Replaces "Nucleus DevNote".
+  - id: checklist
+    type: boolean
+    description: Print every list marker as an empty checkbox, for a list that is ticked off at the bench.
 doc:
   - id: title
     required: true

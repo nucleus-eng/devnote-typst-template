@@ -24,6 +24,8 @@ In `project.exports` of a DevNote's `curvenote.yml`:
   output: my-devnote.pdf
   number: "yh-20260612-01"   # optional, printed in the header
   version: "archive e745af4" # optional, the revision the PDF was built from
+  record: "Nucleus Protocol" # optional, replaces "Nucleus DevNote" in the header
+  checklist: true            # optional, an empty checkbox for every list marker
 ```
 
 MyST fetches `main` at every build. To pin a version, point `template` at a tag's zip instead, such as `.../archive/refs/tags/v0.1.0.zip`.

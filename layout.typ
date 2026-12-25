@@ -25,6 +25,8 @@
   frontmatter: (),
   version: none, // archive revision this PDF was built from, e.g. a git hash
   number: none, // DevNote number, e.g. "003"
+  record: none, // label at the left of the header, e.g. "Nucleus Protocol"; replaces "Nucleus DevNote" and "Nucleus DN <number>"
+  checklist: false, // print every list marker as an empty checkbox, for a list that is ticked off at the bench
   paper-size: "us-letter",
   page-start: none,
   body,
@@ -97,9 +99,9 @@
   set page(paper: paper-size, foreground: margin-notes, margin: (left: ml + left-col, right: mr, top: 0.95in, bottom: 0.75in),
     header: context wide({
       set text(font: mono, size: 5.9pt)
-      let record = if number != none [Nucleus DN #number] else [Nucleus DevNote]
+      let label = if record != none { record } else if number != none [Nucleus DN #number] else [Nucleus DevNote]
       grid(columns: (left-col, 1fr, auto), column-gutter: 1em,
-        upper(record),
+        upper(label),
         if counter(page).get().first() > 1 { upper(short-title) },
         align(right, upper[#if version != none [#version #h(1.2em)]#counter(page).display() \/ #counter(page).final().first()]))
     }),
@@ -159,7 +161,8 @@
       block(above: 11pt, below: 5pt, sticky: true, text(weight: "bold", style: "italic", it.body))
     }
   }
-  set list(indent: 0pt, marker: [–])
+  let checkbox = box(width: 0.7em, height: 0.7em, stroke: 0.6pt + ink, radius: 1pt, inset: 0pt)
+  set list(indent: 0pt, marker: if checklist { checkbox } else [–], body-indent: if checklist { 0.6em } else { 0.5em })
   set enum(indent: 0pt)
   set math.equation(numbering: "(1)")
   show math.equation: set block(spacing: 1em)
