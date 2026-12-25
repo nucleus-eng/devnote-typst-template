@@ -25,6 +25,8 @@
   frontmatter: (),
   version: none, // archive revision this PDF was built from, e.g. a git hash
   number: none, // DevNote number, e.g. "003"
+  record: none, // label at the left of the header, e.g. "Nucleus Protocol"; replaces "Nucleus DevNote" and "Nucleus DN <number>"
+  checklist: false, // print every list marker as an empty checkbox, for a list that is ticked off at the bench
   paper-size: "us-letter",
   page-start: none,
   body,
@@ -97,9 +99,9 @@
   set page(paper: paper-size, foreground: margin-notes, margin: (left: ml + left-col, right: mr, top: 0.95in, bottom: 0.75in),
     header: context wide({
       set text(font: mono, size: 5.9pt)
-      let record = if number != none [Nucleus DN #number] else [Nucleus DevNote]
+      let label = if record != none { record } else if number != none [Nucleus DN #number] else [Nucleus DevNote]
       grid(columns: (left-col, 1fr, auto), column-gutter: 1em,
-        upper(record),
+        upper(label),
         if counter(page).get().first() > 1 { upper(short-title) },
         align(right, upper[#if version != none [#version #h(1.2em)]#counter(page).display() \/ #counter(page).final().first()]))
     }),
@@ -159,7 +161,15 @@
       block(above: 11pt, below: 5pt, sticky: true, text(weight: "bold", style: "italic", it.body))
     }
   }
-  set list(indent: 0pt, marker: [–])
+  let checkbox = box(width: 0.7em, height: 0.7em, stroke: 0.6pt + ink, radius: 1pt, inset: 0pt)
+  // Typst lays a list out as a grid, and the text of a plain list item is not a paragraph, so it would
+  // carry no address and no line numbers. Lay the list out here, with each item's text set as a paragraph.
+  // An item that already holds a paragraph break, such as one with a nested list, is left as it is.
+  show list: it => {
+    let step(body) = if body.has("children") and body.children.any(c => c.func() in (parbreak, list, enum)) { body } else { par(body) }
+    grid(columns: (1.3em, 1fr), row-gutter: if it.tight { 0.62em } else { 0.95em },
+      ..it.children.map(c => (if checklist { checkbox } else [–], step(c.body))).flatten())
+  }
   set enum(indent: 0pt)
   set math.equation(numbering: "(1)")
   show math.equation: set block(spacing: 1em)
@@ -216,7 +226,7 @@
   })
 
   // Front matter, left column.
-  let toc(w) = context block(width: w, {
+  let toc(w) = context if query(heading.where(level: 1)).len() > 0 { block(width: w, {
     micro[Contents]; v(3pt)
     for h in query(heading.where(level: 1)) {
       block(above: 5pt, below: 5pt, link(h.location(), text(size: 7.3pt, weight: "regular",
@@ -224,7 +234,7 @@
           strong(if h.numbering != none { str(counter(heading).at(h.location()).first()) }),
           h.body, align(right, str(h.location().page()))))))
     }
-  })
+  }) }
   let many-affs = fm.affiliations.len() > 1
   let authors-block = {
     aside({
@@ -312,7 +322,9 @@
         let address = if h.len() >= 2 and h.at(1) > 0 { str(h.at(0)) + "." + str(h.at(1)) + "." + str(n) } else if split { str(h.at(0)) + ".0." + str(n) } else { str(h.at(0)) + "." + str(n) }
         // Right-aligned and out of flow, so a longer address grows leftwards into the margin
         // instead of running into the line numbers.
-        place(top + right, dx: -22pt, text(size: 6.5pt, address))
+        // Line numbers sit at the page margin, so the address does too, however far the paragraph is indented.
+        let indent = here().position().x + 28pt - (ml + left-col)
+        place(top + right, dx: -22pt - indent, text(size: 6.5pt, address))
       }),
       {
         set par.line(numbering: n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n],

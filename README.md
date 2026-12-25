@@ -8,7 +8,7 @@ A Typst template for Nucleus Developer Notes (DevNotes), for use with MyST Markd
 
 - **The author's text is set verbatim.** The template adds no fields or wording of its own, except a one-line notice where a video cannot be printed.
 - **Apparatus on the left, text on the right.** Front matter, contents, captions and link addresses sit in a left column beside the text they belong to.
-- **Everything is addressable.** Paragraphs carry a section address (`2.1`, `2.1.3`) and every line is numbered, so a claim can be cited as "paragraph 4.2, line 47".
+- **Everything is addressable.** Paragraphs and list items carry a section address (`2.1`, `2.1.3`) and every line is numbered, so a claim can be cited as "paragraph 4.2, line 47".
 - **Prints in black and one dark green.** No background colours.
 - **The abstract is optional.** Without one, the contents take its place.
 - **The licence is one line on page 1**, linked to [docs.nucleus.engineering/license](https://docs.nucleus.engineering/license). The longer licence and source-code statements close the note, worded as the DevNote declares them.
@@ -24,6 +24,8 @@ In `project.exports` of a DevNote's `curvenote.yml`:
   output: my-devnote.pdf
   number: "yh-20260612-01"   # optional, printed in the header
   version: "archive e745af4" # optional, the revision the PDF was built from
+  record: "Nucleus Protocol" # optional, replaces "Nucleus DevNote" in the header
+  checklist: true            # optional, an empty checkbox for every list marker
 ```
 
 MyST fetches `main` at every build. To pin a version, point `template` at a tag's zip instead, such as `.../archive/refs/tags/v0.1.0.zip`.

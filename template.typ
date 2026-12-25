@@ -32,6 +32,12 @@
 [# if options.number #]
   number: "[-options.number-]",
 [# endif #]
+[# if options.record #]
+  record: "[-options.record-]",
+[# endif #]
+[# if options.checklist #]
+  checklist: true,
+[# endif #]
   frontmatter: (
     title: "[-doc.title-]",
   [# if parts.abstract #]
