@@ -162,7 +162,14 @@
     }
   }
   let checkbox = box(width: 0.7em, height: 0.7em, stroke: 0.6pt + ink, radius: 1pt, inset: 0pt)
-  set list(indent: 0pt, marker: if checklist { checkbox } else [–], body-indent: if checklist { 0.6em } else { 0.5em })
+  // Typst lays a list out as a grid, and the text of a plain list item is not a paragraph, so it would
+  // carry no address and no line numbers. Lay the list out here, with each item's text set as a paragraph.
+  // An item that already holds a paragraph break, such as one with a nested list, is left as it is.
+  show list: it => {
+    let step(body) = if body.has("children") and body.children.any(c => c.func() in (parbreak, list, enum)) { body } else { par(body) }
+    grid(columns: (1.3em, 1fr), row-gutter: if it.tight { 0.62em } else { 0.95em },
+      ..it.children.map(c => (if checklist { checkbox } else [–], step(c.body))).flatten())
+  }
   set enum(indent: 0pt)
   set math.equation(numbering: "(1)")
   show math.equation: set block(spacing: 1em)
@@ -315,7 +322,9 @@
         let address = if h.len() >= 2 and h.at(1) > 0 { str(h.at(0)) + "." + str(h.at(1)) + "." + str(n) } else if split { str(h.at(0)) + ".0." + str(n) } else { str(h.at(0)) + "." + str(n) }
         // Right-aligned and out of flow, so a longer address grows leftwards into the margin
         // instead of running into the line numbers.
-        place(top + right, dx: -22pt, text(size: 6.5pt, address))
+        // Line numbers sit at the page margin, so the address does too, however far the paragraph is indented.
+        let indent = here().position().x + 28pt - (ml + left-col)
+        place(top + right, dx: -22pt - indent, text(size: 6.5pt, address))
       }),
       {
         set par.line(numbering: n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n],
