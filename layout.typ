@@ -219,7 +219,7 @@
   })
 
   // Front matter, left column.
-  let toc(w) = context block(width: w, {
+  let toc(w) = context if query(heading.where(level: 1)).len() > 0 { block(width: w, {
     micro[Contents]; v(3pt)
     for h in query(heading.where(level: 1)) {
       block(above: 5pt, below: 5pt, link(h.location(), text(size: 7.3pt, weight: "regular",
@@ -227,7 +227,7 @@
           strong(if h.numbering != none { str(counter(heading).at(h.location()).first()) }),
           h.body, align(right, str(h.location().page()))))))
     }
-  })
+  }) }
   let many-affs = fm.affiliations.len() > 1
   let authors-block = {
     aside({
