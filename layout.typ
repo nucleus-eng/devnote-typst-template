@@ -86,8 +86,8 @@
       y = at + tall + 3pt
     }
     // Notes that ran past the foot of the page move back up, last one first, still clear of
-    // headings and captions. When a page cites more addresses than its margin can hold, such as
-    // a table with a link in every row, the ones left without room are not printed.
+    // headings and captions. When a page cites more addresses than its margin can hold,
+    // the ones left without room are not printed.
     let top-edge = 0.9in
     let limit = bottom
     for n in notes.rev() {
@@ -200,10 +200,14 @@
     // Web addresses don't match; Typst already wraps those.
     show regex("[A-Z0-9][A-Za-z0-9]*([/(][0-9][A-Za-z0-9)]*)+"): m => if m.text.len() >= 12 { m.text.replace("/", "/\u{200b}").replace("(", "\u{200b}(") } else { m }
     // Text in a cell is not a paragraph of the note, so it gets no address and no line numbers.
-    let before = quiet.get()
+    // Its links stay clickable but print no address in the margin: a materials table has one in
+    // every row, and the column fills up with them.
+    let before = (quiet.get(), plain.get())
     quiet.update(true)
+    plain.update(true)
     it
-    quiet.update(before)
+    quiet.update(before.at(0))
+    plain.update(before.at(1))
   }
   // A figure stays on one page, unless it is too tall to fit on one.
   show figure: it => {
