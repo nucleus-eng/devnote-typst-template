@@ -61,6 +61,7 @@
     })
     let taken = (heads + captions).sorted(key: z => z.top.pt())
     let seen = ()
+    let clash(at, tall) = taken.find(z => at < z.bottom and at + tall > z.top)
     let y = 0pt
     let notes = ()
     for m in marks {
@@ -74,21 +75,29 @@
       })
       let tall = measure(note).height
       let at = calc.max(m.location().position().y - 7pt, y)
-      for h in taken {
-        if at < h.bottom and at + tall > h.top {
-          // Move up if there is free room above, otherwise below it.
-          let up = h.top - tall
-          let free = up >= y and taken.all(z => up >= z.bottom or up + tall <= z.top)
-          at = if free { up } else { h.bottom }
-        }
+      let hit = clash(at, tall)
+      while hit != none {
+        // Move up if there is free room above, otherwise below it.
+        let up = hit.top - tall
+        at = if up >= y and clash(up, tall) == none { up } else { hit.bottom }
+        hit = clash(at, tall)
       }
       notes.push((at: at, tall: tall, note: note))
       y = at + tall + 3pt
     }
-    // Notes that ran past the foot of the page move back up, last one first.
+    // Notes that ran past the foot of the page move back up, last one first, still clear of
+    // headings and captions. When a page cites more addresses than its margin can hold, such as
+    // a table with a link in every row, the ones left without room are not printed.
+    let top-edge = 0.9in
     let limit = bottom
     for n in notes.rev() {
       let at = calc.min(n.at, limit - n.tall)
+      let hit = clash(at, n.tall)
+      while hit != none {
+        at = hit.top - n.tall
+        hit = clash(at, n.tall)
+      }
+      if at < top-edge { break }
       place(top + left, dx: ml, dy: at, n.note)
       limit = at - 3pt
     }
@@ -125,6 +134,9 @@
     let host = lower(it.dest).replace(regex("^https?://(www\\.)?"), "").split("/").first()
     t.starts-with(regex("(https?://|www\\.|doi:|10\\.\\d)")) or t.starts-with(regex("[a-z0-9-]+(\\.[a-z0-9-]+)+/")) or t.trim("/").replace("www.", "") == host
   }
+  // Typst 0.14 stops with "expected link ancestor in logical tree" when a paragraph set in a grid,
+  // as every numbered paragraph is, holds nothing but a link. An empty space after the link avoids it.
+  show link: it => { it; h(0pt) }
   show link: it => {
     if type(it.dest) != str { return text(weight: "bold", it) }
     if it.dest.contains("\\") { return link(it.dest.replace("\\", ""), it.body) }
@@ -179,12 +191,19 @@
   set table(stroke: (x, y) => (bottom: 0.4pt + ink), inset: (x: 3pt, y: 3.8pt))
   show table: set text(size: 7.8pt, number-width: "tabular", hyphenate: true)
   // DNA and RNA sequences have no spaces, so give them places to wrap inside a cell.
-  show table: it => {
-    // A dozen or more columns only fit the main column in small type with tight cells.
-    set text(size: 5.3pt) if it.columns.len() >= 12
-    set table(inset: (x: 1.2pt, y: 3pt)) if it.columns.len() >= 12
+  show table: it => context {
+    // Eleven or more columns only fit the main column in small type with tight cells.
+    set text(size: 5.3pt) if it.columns.len() >= 11
+    set table(inset: (x: 1.2pt, y: 3pt)) if it.columns.len() >= 11
     show regex("[ACGTUNacgtun]{12,}"): m => text(hyphenate: false, m.text.clusters().chunks(6).map(c => c.join()).join("\u{200b}"))
+    // Catalogue numbers and the like: let a long one wrap after a slash or before a bracket.
+    // Web addresses don't match; Typst already wraps those.
+    show regex("[A-Z0-9][A-Za-z0-9]*([/(][0-9][A-Za-z0-9)]*)+"): m => if m.text.len() >= 12 { m.text.replace("/", "/\u{200b}").replace("(", "\u{200b}(") } else { m }
+    // Text in a cell is not a paragraph of the note, so it gets no address and no line numbers.
+    let before = quiet.get()
+    quiet.update(true)
     it
+    quiet.update(before)
   }
   // A figure stays on one page, unless it is too tall to fit on one.
   show figure: it => {
@@ -332,5 +351,9 @@
 #let image(src, ..args) = if type(src) == str and lower(src).match(regex("\.(mp4|webm|mov)$")) != none {
   text(size: 0.85em, style: "italic")[Video is not shown in this PDF. See the online version.]
 } else {
-  std.image(src, ..args)
+  // On the web a figure can be set wider than the text (`:width: 200%`); in print it would run off the page.
+  let named = args.named()
+  let width = named.at("width", default: auto)
+  if type(width) == ratio and width > 100% { named.width = 100% }
+  std.image(src, ..args.pos(), ..named)
 }
