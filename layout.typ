@@ -260,13 +260,14 @@
     let copyright = [© #if fm.at("date", default: none) != none { fm.date.display("[year]") } #pubmatter.show-citation(show-year: false, fm).]
     let ccby = link("https://creativecommons.org/licenses/by/4.0/")[#box[CC-BY-4.0]]
     let cern = link("https://spdx.org/licenses/CERN-OHL-P-2.0.html")[#box[CERN-OHL-P-2.0]]
+    let more = link("https://docs.nucleus.engineering/license")[docs.nucleus.engineering/license]
     let statement(label, body) = note-style({ micro(label); linebreak(); body })
     if two-licenses {
-      items.push(statement[Text, figures and data][#copyright Shared under #ccby. You can copy, share and adapt them, as long as you give credit and note any changes.])
-      items.push(statement[Designs][Sequences, cell designs, formulations, protocols and methods are shared under #cern, including a patent license. You can make, use and modify them for any purpose, including commercially. If you share them, keep the license notices and note any changes.])
-      widths = (1fr, 1.5fr, 1.1fr)
+      items.push(statement[License: text, figures, data][#copyright Text, figures and data are shared under #ccby. You can copy, share and adapt them, as long as you give credit and note any changes.])
+      items.push(statement[License: designs][Designs, such as sequences, formulations, protocols and methods, are shared under #cern. You can make, use and modify them for any purpose, including commercially. If you share them, keep the license notices and note any changes. More at #more.])
+      widths = (1.15fr, 1.4fr, 1.05fr)
     } else if license != none and license.id == "CC-BY-4.0" {
-      items.push(statement[License][#copyright Shared under #ccby. You can copy, share and adapt this article, as long as you give credit and note any changes. No patent rights are granted.])
+      items.push(statement[License][#copyright Shared under #ccby. You can copy, share and adapt this article, as long as you give credit and note any changes. Making or using what it describes may require additional rights. More at #more.])
     } else if license != none {
       items.push(statement[License][#pubmatter.show-copyright(fm)])
     }
@@ -294,8 +295,7 @@
     if license != none {
       let page = "https://docs.nucleus.engineering/license"
       if two-licenses {
-        aside[Text, figures and data: #link(page, box[CC-BY-4.0])]; parbreak()
-        aside[Designs: #link(page, box[CERN-OHL-P-2.0])]
+        aside[License: #link(page, box[CC-BY-4.0]) (text, figures, data) and #link(page, box[CERN-OHL-P-2.0]) (designs)]
       } else { aside[License: #link(page, license.id)] }
       parbreak()
     }
