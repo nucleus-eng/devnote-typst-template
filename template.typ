@@ -35,8 +35,8 @@
 [# if options.record #]
   record: "[-options.record-]",
 [# endif #]
-[# if options.checklist #]
-  checklist: true,
+[# if options.line_numbers #]
+  line-numbers: true,
 [# endif #]
   frontmatter: (
     title: "[-doc.title-]",

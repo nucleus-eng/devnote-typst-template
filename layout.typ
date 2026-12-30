@@ -19,14 +19,14 @@
 #let mr = 0.75in
 
 // The plain text of a piece of content.
-#let flat(c) = if type(c) == str { c } else if c.has("text") { flat(c.text) } else if c.has("children") { c.children.map(flat).join("") } else if c.has("body") { flat(c.body) } else if c.has("child") { flat(c.child) } else if c == [ ] { " " } else { "" }
+#let flat(c) = if type(c) == str { c } else if c.has("text") { flat(c.text) } else if c.has("children") { ("", ..c.children.map(flat)).join("") } else if c.has("body") { flat(c.body) } else if c.has("child") { flat(c.child) } else if c == [ ] { " " } else { "" }
 
 #let devnote(
   frontmatter: (),
   version: none, // archive revision this PDF was built from, e.g. a git hash
   number: none, // DevNote number, e.g. "003"
   record: none, // label at the left of the header, e.g. "Nucleus Protocol"; replaces "Nucleus DevNote" and "Nucleus DN <number>"
-  checklist: false, // print every list marker as an empty checkbox, for a list that is ticked off at the bench
+  line-numbers: false, // number every line, for marking up a draft
   paper-size: "us-letter",
   page-start: none,
   body,
@@ -161,14 +161,41 @@
       block(above: 11pt, below: 5pt, sticky: true, text(weight: "bold", style: "italic", it.body))
     }
   }
-  let checkbox = box(width: 0.7em, height: 0.7em, stroke: 0.6pt + ink, radius: 1pt, inset: 0pt)
+  // An item written `- [ ]` starts with a ☐ (☑ for `- [x]`), which the `typst-fallbacks` plugin puts there,
+  // because MyST's exporter drops the brackets. It is drawn here as a box to tick at the bench.
+  let task = regex("^\\s*[☐☑]\\s*")
+  let checkbox(done) = box(width: 0.7em, height: 0.7em, stroke: 0.6pt + ink, radius: 1pt, inset: 0pt, if done {
+    place(line(start: (0.13em, 0.36em), end: (0.29em, 0.53em), stroke: 0.8pt + ink))
+    place(line(start: (0.29em, 0.53em), end: (0.58em, 0.17em), stroke: 0.8pt + ink))
+  })
+  let mark(body) = { let m = flat(body).match(task); if m != none { checkbox(m.text.contains("☑")) } }
   // Typst lays a list out as a grid, and the text of a plain list item is not a paragraph, so it would
-  // carry no address and no line numbers. Lay the list out here, with each item's text set as a paragraph.
-  // An item that already holds a paragraph break, such as one with a nested list, is left as it is.
-  show list: it => {
-    let step(body) = if body.has("children") and body.children.any(c => c.func() in (parbreak, list, enum)) { body } else { par(body) }
-    grid(columns: (1.3em, 1fr), row-gutter: if it.tight { 0.62em } else { 0.95em },
-      ..it.children.map(c => (if checklist { checkbox } else [–], step(c.body))).flatten())
+  // carry no address. Lay lists out here, bulleted and numbered, with the text of each item set as a
+  // paragraph. A nested list, or anything after a paragraph break, follows that text as it is.
+  let step(body) = {
+    if not body.has("children") { return par(body) }
+    let kids = body.children
+    let cut = kids.position(c => c.func() in (parbreak, list.item, enum.item, list, enum))
+    if cut == none { return par(body) }
+    let text = kids.slice(0, cut).join()
+    if text != none and flat(text).trim() != "" { par(text) } else { text }
+    kids.slice(cut).join()
+  }
+  let steps(it, markers, bodies, ..columns) = grid(..columns, row-gutter: if it.tight { 0.62em } else { 0.95em },
+    ..markers.zip(bodies).flatten())
+  show list: it => steps(it, it.children.map(c => { let m = mark(c.body); if m != none { m } else [–] }),
+    it.children.map(c => if mark(c.body) == none { step(c.body) } else { show task: none; step(c.body) }),
+    columns: (1.3em, 1fr))
+  show enum: it => {
+    let n = if it.start == auto { 1 } else { it.start } - 1
+    let markers = ()
+    for c in it.children {
+      n = if type(c.at("number", default: auto)) == int { c.number } else { n + 1 }
+      markers.push(align(right, numbering(it.numbering, n)))
+    }
+    // A numbered step keeps its number, and its box stands before the text.
+    steps(it, markers, it.children.map(c => { let m = mark(c.body); if m == none { step(c.body) } else { show task: m + h(0.5em); step(c.body) } }),
+      columns: (auto, 1fr), column-gutter: 0.5em)
   }
   set enum(indent: 0pt)
   set math.equation(numbering: "(1)")
@@ -306,8 +333,8 @@
     if abstract != none { micro[Abstract]; parbreak(); abstract } else { toc(3.6in) }))
   plain.update(false)
 
-  // Every body paragraph is numbered (section.paragraph), and every line is
-  // numbered continuously through the note so any claim can be cited as "line 47".
+  // Every body paragraph is numbered (section.paragraph), so any claim can be cited as "paragraph 4.2".
+  // With `line-numbers`, the lines of each page are numbered too.
   let para = counter("para")
   show heading.where(level: 1): it => { para.update(0); it }
   show heading.where(level: 2): it => { para.update(0); it }
@@ -327,7 +354,7 @@
         place(top + right, dx: -22pt - indent, text(size: 6.5pt, address))
       }),
       {
-        set par.line(numbering: n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n],
+        set par.line(numbering: if line-numbers { n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n] },
           number-clearance: 7pt, numbering-scope: "page")
         it.body
       }))
