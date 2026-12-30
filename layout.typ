@@ -340,6 +340,9 @@
   show heading.where(level: 2): it => { para.update(0); it }
   show par: it => context {
     if quiet.get() { return it }
+    // A paragraph of nothing but line breaks (`<br>` in the source) is spacing, not something to cite.
+    let parts = if it.body.has("children") { it.body.children } else { (it.body,) }
+    if parts.all(c => c.func() == linebreak or c == [ ]) { return it }
     para.step()
     pad(left: -28pt, grid(columns: (28pt, 1fr),
       pad(top: 1pt, context {
