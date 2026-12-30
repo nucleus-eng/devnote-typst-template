@@ -272,7 +272,7 @@
       items.push(statement[All content][#pubmatter.show-copyright(fm)])
     }
     if github != none {
-      items.push(statement[Source files][#link(github, github.replace(regex("^https?://"), "")) \ Report a problem or suggest a fix.])
+      items.push(statement[Source files][Report a problem or suggest a fix: #link(github, github.replace(regex("^https?://"), ""))])
     }
     if items.len() > 0 {
       v(18pt)
