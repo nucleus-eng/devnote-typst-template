@@ -263,13 +263,13 @@
     let more = link("https://docs.nucleus.engineering/license")[docs.nucleus.engineering/license]
     let statement(label, body) = note-style({ micro(label); linebreak(); body })
     if two-licenses {
-      items.push(statement[Text, figures and data][#ccby \ You can copy, share and adapt them, with credit and a note of any changes. #copyright])
-      items.push(statement[Designs][#cern \ You can make, use and modify the sequences, formulations, protocols and methods for any purpose, including commercially. If you share them, keep the license notices and note any changes.])
+      items.push(statement[Text, figures and data][#ccby: You can copy, share and adapt them, with credit and a note of any changes. #copyright])
+      items.push(statement[Designs][#cern: You can make, use and modify the sequences, formulations, protocols and methods for any purpose, including commercially. If you share them, keep the license notices and note any changes.])
       widths = (1fr, 1.4fr, 1.1fr)
     } else if license != none and license.id == "CC-BY-4.0" {
-      items.push(statement[Whole article][#ccby \ You can copy, share and adapt it, with credit and a note of any changes. Making or using what it describes may require additional rights. #copyright])
+      items.push(statement[All content][#ccby: You can copy, share and adapt it, with credit and a note of any changes. Making or using what it describes may require additional rights. #copyright])
     } else if license != none {
-      items.push(statement[Whole article][#pubmatter.show-copyright(fm)])
+      items.push(statement[All content][#pubmatter.show-copyright(fm)])
     }
     if github != none {
       items.push(statement[Source files][#link(github, github.replace(regex("^https?://"), "")) \ Report a problem or suggest a fix.])
@@ -280,7 +280,7 @@
       block(breakable: false, wide(grid(columns: (side, gap, 1fr), [], [],
         {
           let title = if license == none [Source] else if github == none [License] else [License and source]
-          grid(columns: (1fr, auto), align: bottom, text(size: 9.3pt, weight: "bold", title), if license != none { note-style(more) })
+          grid(columns: (1fr, auto), align: bottom, text(size: 9.3pt, weight: "bold", title), if license != none { note-style[Details at: #more] })
           v(-5pt); line(length: 100%, stroke: 0.4pt + linenumber-grey); v(3pt)
           grid(columns: if widths == () { (1fr,) * items.len() } else { widths.slice(0, items.len()) }, column-gutter: 14pt, ..items)
         })))
