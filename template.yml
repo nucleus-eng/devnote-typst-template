@@ -26,6 +26,12 @@ options:
   - id: number
     type: string
     description: DevNote number, for example "003". Printed in the page header.
+  - id: record
+    type: string
+    description: Label at the left of the page header, for example "Nucleus Protocol". Replaces "Nucleus DevNote".
+  - id: line_numbers
+    type: boolean
+    description: Number every line, for marking up a draft. Line numbers restart on each page and move when the layout changes, so cite the paragraph address instead.
 doc:
   - id: title
     required: true

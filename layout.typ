@@ -19,12 +19,14 @@
 #let mr = 0.75in
 
 // The plain text of a piece of content.
-#let flat(c) = if type(c) == str { c } else if c.has("text") { flat(c.text) } else if c.has("children") { c.children.map(flat).join("") } else if c.has("body") { flat(c.body) } else if c.has("child") { flat(c.child) } else if c == [ ] { " " } else { "" }
+#let flat(c) = if type(c) == str { c } else if c.has("text") { flat(c.text) } else if c.has("children") { ("", ..c.children.map(flat)).join("") } else if c.has("body") { flat(c.body) } else if c.has("child") { flat(c.child) } else if c == [ ] { " " } else { "" }
 
 #let devnote(
   frontmatter: (),
   version: none, // archive revision this PDF was built from, e.g. a git hash
   number: none, // DevNote number, e.g. "003"
+  record: none, // label at the left of the header, e.g. "Nucleus Protocol"; replaces "Nucleus DevNote" and "Nucleus DN <number>"
+  line-numbers: false, // number every line, for marking up a draft
   paper-size: "us-letter",
   page-start: none,
   body,
@@ -97,9 +99,9 @@
   set page(paper: paper-size, foreground: margin-notes, margin: (left: ml + left-col, right: mr, top: 0.95in, bottom: 0.75in),
     header: context wide({
       set text(font: mono, size: 5.9pt)
-      let record = if number != none [Nucleus DN #number] else [Nucleus DevNote]
+      let label = if record != none { record } else if number != none [Nucleus DN #number] else [Nucleus DevNote]
       grid(columns: (left-col, 1fr, auto), column-gutter: 1em,
-        upper(record),
+        upper(label),
         if counter(page).get().first() > 1 { upper(short-title) },
         align(right, upper[#if version != none [#version #h(1.2em)]#counter(page).display() \/ #counter(page).final().first()]))
     }),
@@ -159,7 +161,42 @@
       block(above: 11pt, below: 5pt, sticky: true, text(weight: "bold", style: "italic", it.body))
     }
   }
-  set list(indent: 0pt, marker: [–])
+  // An item written `- [ ]` starts with a ☐ (☑ for `- [x]`), which the `typst-fallbacks` plugin puts there,
+  // because MyST's exporter drops the brackets. It is drawn here as a box to tick at the bench.
+  let task = regex("^\\s*[☐☑]\\s*")
+  let checkbox(done) = box(width: 0.7em, height: 0.7em, stroke: 0.6pt + ink, radius: 1pt, inset: 0pt, if done {
+    place(line(start: (0.13em, 0.36em), end: (0.29em, 0.53em), stroke: 0.8pt + ink))
+    place(line(start: (0.29em, 0.53em), end: (0.58em, 0.17em), stroke: 0.8pt + ink))
+  })
+  let mark(body) = { let m = flat(body).match(task); if m != none { checkbox(m.text.contains("☑")) } }
+  // Typst lays a list out as a grid, and the text of a plain list item is not a paragraph, so it would
+  // carry no address. Lay lists out here, bulleted and numbered, with the text of each item set as a
+  // paragraph. A nested list, or anything after a paragraph break, follows that text as it is.
+  let step(body) = {
+    if not body.has("children") { return par(body) }
+    let kids = body.children
+    let cut = kids.position(c => c.func() in (parbreak, list.item, enum.item, list, enum))
+    if cut == none { return par(body) }
+    let text = kids.slice(0, cut).join()
+    if text != none and flat(text).trim() != "" { par(text) } else { text }
+    kids.slice(cut).join()
+  }
+  let steps(it, markers, bodies, ..columns) = grid(..columns, row-gutter: if it.tight { 0.62em } else { 0.95em },
+    ..markers.zip(bodies).flatten())
+  show list: it => steps(it, it.children.map(c => { let m = mark(c.body); if m != none { m } else [–] }),
+    it.children.map(c => if mark(c.body) == none { step(c.body) } else { show task: none; step(c.body) }),
+    columns: (1.3em, 1fr))
+  show enum: it => {
+    let n = if it.start == auto { 1 } else { it.start } - 1
+    let markers = ()
+    for c in it.children {
+      n = if type(c.at("number", default: auto)) == int { c.number } else { n + 1 }
+      markers.push(align(right, numbering(it.numbering, n)))
+    }
+    // A numbered step keeps its number, and its box stands before the text.
+    steps(it, markers, it.children.map(c => { let m = mark(c.body); if m == none { step(c.body) } else { show task: m + h(0.5em); step(c.body) } }),
+      columns: (auto, 1fr), column-gutter: 0.5em)
+  }
   set enum(indent: 0pt)
   set math.equation(numbering: "(1)")
   show math.equation: set block(spacing: 1em)
@@ -216,7 +253,7 @@
   })
 
   // Front matter, left column.
-  let toc(w) = context block(width: w, {
+  let toc(w) = context if query(heading.where(level: 1)).len() > 0 { block(width: w, {
     micro[Contents]; v(3pt)
     for h in query(heading.where(level: 1)) {
       block(above: 5pt, below: 5pt, link(h.location(), text(size: 7.3pt, weight: "regular",
@@ -224,7 +261,7 @@
           strong(if h.numbering != none { str(counter(heading).at(h.location()).first()) }),
           h.body, align(right, str(h.location().page()))))))
     }
-  })
+  }) }
   let many-affs = fm.affiliations.len() > 1
   let authors-block = {
     aside({
@@ -296,13 +333,16 @@
     if abstract != none { micro[Abstract]; parbreak(); abstract } else { toc(3.6in) }))
   plain.update(false)
 
-  // Every body paragraph is numbered (section.paragraph), and every line is
-  // numbered continuously through the note so any claim can be cited as "line 47".
+  // Every body paragraph is numbered (section.paragraph), so any claim can be cited as "paragraph 4.2".
+  // With `line-numbers`, the lines of each page are numbered too.
   let para = counter("para")
   show heading.where(level: 1): it => { para.update(0); it }
   show heading.where(level: 2): it => { para.update(0); it }
   show par: it => context {
     if quiet.get() { return it }
+    // A paragraph of nothing but line breaks (`<br>` in the source) is spacing, not something to cite.
+    let parts = if it.body.has("children") { it.body.children } else { (it.body,) }
+    if parts.all(c => c.func() == linebreak or c == [ ]) { return it }
     para.step()
     pad(left: -28pt, grid(columns: (28pt, 1fr),
       pad(top: 1pt, context {
@@ -312,10 +352,12 @@
         let address = if h.len() >= 2 and h.at(1) > 0 { str(h.at(0)) + "." + str(h.at(1)) + "." + str(n) } else if split { str(h.at(0)) + ".0." + str(n) } else { str(h.at(0)) + "." + str(n) }
         // Right-aligned and out of flow, so a longer address grows leftwards into the margin
         // instead of running into the line numbers.
-        place(top + right, dx: -22pt, text(size: 6.5pt, address))
+        // Line numbers sit at the page margin, so the address does too, however far the paragraph is indented.
+        let indent = here().position().x + 28pt - (ml + left-col)
+        place(top + right, dx: -22pt - indent, text(size: 6.5pt, address))
       }),
       {
-        set par.line(numbering: n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n],
+        set par.line(numbering: if line-numbers { n => text(font: mono, size: 5.5pt, fill: linenumber-grey, number-width: "tabular")[#n] },
           number-clearance: 7pt, numbering-scope: "page")
         it.body
       }))
