@@ -298,7 +298,9 @@
       fm.affiliations.map(a => [#if many-affs [#super(str(a.index))]#a.name]).join(linebreak())
     })
   }
-  let corresponding = fm.authors.filter(a => "email" in a).at(0, default: none)
+  // The first author marked `corresponding`, or the first with an email when none is marked.
+  let reachable = fm.authors.filter(a => "email" in a)
+  let corresponding = reachable.filter(a => a.at("corresponding", default: false)).at(0, default: reachable.at(0, default: none))
   let note-style(it) = {
     set text(size: 6.4pt)
     set par(leading: 0.45em, justify: false, spacing: 0.7em)
