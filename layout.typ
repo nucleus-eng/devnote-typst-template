@@ -252,12 +252,16 @@
   })
   let end-notes = {
     let items = ()
-    if license != none {
-      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(if license.id in ("CC-BY-4.0", "CERN-OHL-P-2.0") { fm + ("open-access": true) } else { fm }) }))
-    }
-    if license != none and license.id == "CERN-OHL-P-2.0" {
+    // A CERN-OHL-P note carries two licenses: its text, figures and datasets are CC-BY, and its designs are CERN-OHL-P.
+    // The wording follows LICENSE.md in nucleus-eng/nucleus-docs.
+    let cern = license != none and license.id == "CERN-OHL-P-2.0"
+    if cern {
+      items.push(note-style({ micro[Open access]; linebreak()
+        [Copyright © #if fm.at("date", default: none) != none { fm.date.display("[year]") } #pubmatter.show-citation(show-year: false, fm). The text, figures and datasets in this article are distributed under the terms of the #link("https://creativecommons.org/licenses/by/4.0/")[Creative Commons Attribution 4.0 International] license, which enables reusers to distribute, remix, adapt, and build upon the material in any medium or format, so long as attribution is given to the creator.] }))
       items.push(note-style({ micro[Open source]; linebreak()
-        [The materials and processes described in this article are distributed under the terms of the #link("https://gitlab.com/ohwr/project/cernohl/-/wikis/uploads/98ff9662c7ce4252ec91104118c2af8e/cern_ohl_p_v2.pdf", "CERN Open Hardware License Permissive 2.0"), which enables reusers to make and convey any component or device that apply the information made explicitly available under this license, so long as all notices are retained.] }))
+        [The designs in this article, including sequences, formulations, protocols and methods, are distributed under the terms of the #link("https://gitlab.com/ohwr/project/cernohl/-/wikis/uploads/98ff9662c7ce4252ec91104118c2af8e/cern_ohl_p_v2.pdf")[CERN Open Hardware License Version 2 - Permissive], which enables anyone to make, use and share them, so long as all notices are retained.] }))
+    } else if license != none {
+      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(if license.id == "CC-BY-4.0" { fm + ("open-access": true) } else { fm }) }))
     }
     if github != none {
       items.push(note-style({ micro[Data availability]; linebreak(); [Source code available:]; linebreak(); link(github, github) }))
@@ -278,8 +282,6 @@
     authors-block; parbreak()
     if fm.at("date", default: none) != none { aside(fm.date.display("[day padding:none] [month repr:long] [year]")); parbreak() }
     if fm.at("doi", default: none) != none { aside[doi:#fm.doi]; parbreak() }
-    let kws = fm.at("keywords", default: ())
-    if kws.len() > 0 { aside(kws.join(", ")); parbreak() }
     // The licence is stated up front in one line, linked to the Nucleus licence scheme;
     // the longer statements close the note.
     if license != none {
