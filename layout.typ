@@ -252,19 +252,24 @@
   })
   let end-notes = {
     let items = ()
-    // A CERN-OHL-P note carries two licenses: its text, figures and datasets are CC-BY, and its designs are CERN-OHL-P.
-    // The wording follows LICENSE.md in nucleus-eng/nucleus-docs.
-    let cern = license != none and license.id == "CERN-OHL-P-2.0"
-    if cern {
-      items.push(note-style({ micro[Open access]; linebreak()
-        [Copyright © #if fm.at("date", default: none) != none { fm.date.display("[year]") } #pubmatter.show-citation(show-year: false, fm). The text, figures and datasets in this article are distributed under the terms of the #link("https://creativecommons.org/licenses/by/4.0/")[Creative Commons Attribution 4.0 International] license, which enables reusers to distribute, remix, adapt, and build upon the material in any medium or format, so long as attribution is given to the creator.] }))
-      items.push(note-style({ micro[Open source]; linebreak()
-        [The designs in this article, including sequences, formulations, protocols and methods, are distributed under the terms of the #link("https://gitlab.com/ohwr/project/cernohl/-/wikis/uploads/98ff9662c7ce4252ec91104118c2af8e/cern_ohl_p_v2.pdf")[CERN Open Hardware License Version 2 - Permissive], which enables anyone to make, use and share them, so long as all notices are retained.] }))
+    let widths = () // the longer statement gets a wider column, so the statements end at about the same height
+    // What each license covers, in the words of docs.nucleus.engineering/about/license. In a CERN-OHL-P note
+    // the text, figures and data are CC-BY and the designs CERN-OHL-P. A CC-BY note is CC-BY throughout.
+    let copyright = [© #if fm.at("date", default: none) != none { fm.date.display("[year]") } #pubmatter.show-citation(show-year: false, fm).]
+    let ccby = link("https://creativecommons.org/licenses/by/4.0/")[#box[CC-BY-4.0]]
+    let cern = link("https://spdx.org/licenses/CERN-OHL-P-2.0.html")[#box[CERN-OHL-P-2.0]]
+    let statement(label, body) = note-style({ micro(label); linebreak(); body })
+    if license != none and license.id == "CERN-OHL-P-2.0" {
+      items.push(statement[Text, figures and data][#copyright Shared under #ccby. You can copy, share and adapt them, as long as you give credit and note any changes.])
+      items.push(statement[Designs][Sequences, cell designs, formulations, protocols and methods are shared under #cern, including a patent license. You can make, use and modify them for any purpose, including commercially. If you share them, keep the license notices and note any changes.])
+      widths = (1fr, 1.5fr, 1.1fr)
+    } else if license != none and license.id == "CC-BY-4.0" {
+      items.push(statement[License][#copyright Shared under #ccby. You can copy, share and adapt this article, as long as you give credit and note any changes. No patent rights are granted.])
     } else if license != none {
-      items.push(note-style({ micro[Open access]; linebreak(); pubmatter.show-copyright(if license.id == "CC-BY-4.0" { fm + ("open-access": true) } else { fm }) }))
+      items.push(statement[License][#pubmatter.show-copyright(fm)])
     }
     if github != none {
-      items.push(note-style({ micro[Data availability]; linebreak(); [Source code available:]; linebreak(); link(github, github) }))
+      items.push(statement[Source files][Read the source, report a problem or suggest a fix on GitHub: #link(github, github.replace(regex("^https?://"), ""))])
     }
     if items.len() > 0 {
       v(18pt)
@@ -272,7 +277,7 @@
       block(breakable: false, wide(grid(columns: (side, gap, 1fr), [], [],
         {
           line(length: 100%, stroke: 0.4pt + linenumber-grey); v(5pt)
-          grid(columns: (1fr,) * items.len(), column-gutter: 12pt, ..items)
+          grid(columns: if widths == () { (1fr,) * items.len() } else { widths.slice(0, items.len()) }, column-gutter: 14pt, ..items)
         })))
       plain.update(false)
     }
