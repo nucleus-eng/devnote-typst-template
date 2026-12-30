@@ -317,7 +317,10 @@
     let widths = () // the longer statement gets a wider column, so the statements end at about the same height
     // What each license covers, in the words of docs.nucleus.engineering/about/license. In a CERN-OHL-P note
     // the text, figures and data are CC-BY and the designs CERN-OHL-P. A CC-BY note is CC-BY throughout.
-    let copyright = [© #if fm.at("date", default: none) != none { fm.date.display("[year]") } #pubmatter.show-citation(show-year: false, fm).]
+    // Names are printed whole: the last word of a group's name ("Working Group") means nothing alone.
+    let names = fm.authors.map(a => a.name)
+    let holder = if names.len() > 2 [#names.first() _et al._] else [#names.join(" & ").]
+    let copyright = [© #if fm.at("date", default: none) != none { fm.date.display("[year]") } #holder]
     let ccby = link("https://creativecommons.org/licenses/by/4.0/")[#box[CC-BY-4.0]]
     let cern = link("https://spdx.org/licenses/CERN-OHL-P-2.0.html")[#box[CERN-OHL-P-2.0]]
     let more = link("https://docs.nucleus.engineering/license")[docs.nucleus.engineering/license]
