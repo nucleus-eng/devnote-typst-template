@@ -263,23 +263,25 @@
     let more = link("https://docs.nucleus.engineering/license")[docs.nucleus.engineering/license]
     let statement(label, body) = note-style({ micro(label); linebreak(); body })
     if two-licenses {
-      items.push(statement[License: text, figures, data][#copyright Text, figures and data are shared under #ccby. You can copy, share and adapt them, as long as you give credit and note any changes.])
-      items.push(statement[License: designs][Designs, such as sequences, formulations, protocols and methods, are shared under #cern. You can make, use and modify them for any purpose, including commercially. If you share them, keep the license notices and note any changes. More at #more.])
-      widths = (1.15fr, 1.4fr, 1.05fr)
+      items.push(statement[Text, figures and data][#ccby \ You can copy, share and adapt them, with credit and a note of any changes. #copyright])
+      items.push(statement[Designs][#cern \ You can make, use and modify the sequences, formulations, protocols and methods for any purpose, including commercially. If you share them, keep the license notices and note any changes.])
+      widths = (1fr, 1.4fr, 1.1fr)
     } else if license != none and license.id == "CC-BY-4.0" {
-      items.push(statement[License][#copyright Shared under #ccby. You can copy, share and adapt this article, as long as you give credit and note any changes. Making or using what it describes may require additional rights. More at #more.])
+      items.push(statement[Whole article][#ccby \ You can copy, share and adapt it, with credit and a note of any changes. Making or using what it describes may require additional rights. #copyright])
     } else if license != none {
-      items.push(statement[License][#pubmatter.show-copyright(fm)])
+      items.push(statement[Whole article][#pubmatter.show-copyright(fm)])
     }
     if github != none {
-      items.push(statement[Source files][Read the source, report a problem or suggest a fix on GitHub: #link(github, github.replace(regex("^https?://"), ""))])
+      items.push(statement[Source files][#link(github, github.replace(regex("^https?://"), "")) \ Report a problem or suggest a fix.])
     }
     if items.len() > 0 {
       v(18pt)
       plain.update(true)
       block(breakable: false, wide(grid(columns: (side, gap, 1fr), [], [],
         {
-          line(length: 100%, stroke: 0.4pt + linenumber-grey); v(5pt)
+          let title = if license == none [Source] else if github == none [License] else [License and source]
+          grid(columns: (1fr, auto), align: bottom, text(size: 9.3pt, weight: "bold", title), if license != none { note-style(more) })
+          v(-5pt); line(length: 100%, stroke: 0.4pt + linenumber-grey); v(3pt)
           grid(columns: if widths == () { (1fr,) * items.len() } else { widths.slice(0, items.len()) }, column-gutter: 14pt, ..items)
         })))
       plain.update(false)
@@ -295,7 +297,7 @@
     if license != none {
       let page = "https://docs.nucleus.engineering/license"
       if two-licenses {
-        aside[License: #link(page, box[CC-BY-4.0]) (text, figures, data) and #link(page, box[CERN-OHL-P-2.0]) (designs)]
+        aside[License: #link(page)[#box[CC-BY-4.0] and #box[CERN-OHL-P-2.0]]]
       } else { aside[License: #link(page, license.id)] }
       parbreak()
     }
