@@ -36,6 +36,8 @@
   let abstracts = fm.at("abstracts", default: none)
   let abstract = if abstracts != none and abstracts.len() > 0 { abstracts.at(0).content } else { none }
   let license = fm.at("license", default: none)
+  // In a CERN-OHL-P note the designs are CERN-OHL-P and the text, figures and data are CC-BY, so it names both.
+  let two-licenses = license != none and "CERN-OHL-P" in license.id
   let github = frontmatter.at("github", default: fm.at("github", default: none))
   let left-col = side + gap
   let wide(it) = pad(left: -left-col, it)
@@ -108,7 +110,7 @@
       set text(font: mono, size: 5.6pt, tracking: 0.04em)
       let parts = ()
       if fm.at("doi", default: none) != none { parts.push(upper[doi.org/#fm.doi]) }
-      if license != none { parts.push(upper(license.id)) }
+      if license != none { parts.push(if two-licenses [CC-BY-4.0 AND CERN-OHL-P-2.0] else { upper(license.id) }) }
       parts.join(h(1em))
     }))
   set text(font: sans, size: 9.3pt, fill: ink, lang: "en")
@@ -259,7 +261,7 @@
     let ccby = link("https://creativecommons.org/licenses/by/4.0/")[#box[CC-BY-4.0]]
     let cern = link("https://spdx.org/licenses/CERN-OHL-P-2.0.html")[#box[CERN-OHL-P-2.0]]
     let statement(label, body) = note-style({ micro(label); linebreak(); body })
-    if license != none and license.id == "CERN-OHL-P-2.0" {
+    if two-licenses {
       items.push(statement[Text, figures and data][#copyright Shared under #ccby. You can copy, share and adapt them, as long as you give credit and note any changes.])
       items.push(statement[Designs][Sequences, cell designs, formulations, protocols and methods are shared under #cern, including a patent license. You can make, use and modify them for any purpose, including commercially. If you share them, keep the license notices and note any changes.])
       widths = (1fr, 1.5fr, 1.1fr)
@@ -290,7 +292,11 @@
     // The licence is stated up front in one line, linked to the Nucleus licence scheme;
     // the longer statements close the note.
     if license != none {
-      aside[License: #link("https://docs.nucleus.engineering/license", license.id)]
+      let page = "https://docs.nucleus.engineering/license"
+      if two-licenses {
+        aside[Text, figures and data: #link(page, box[CC-BY-4.0])]; parbreak()
+        aside[Designs: #link(page, box[CERN-OHL-P-2.0])]
+      } else { aside[License: #link(page, license.id)] }
       parbreak()
     }
     v(8pt)

@@ -11,7 +11,7 @@ A Typst template for Nucleus Developer Notes (DevNotes), for use with MyST Markd
 - **Everything is addressable.** Paragraphs carry a section address (`2.1`, `2.1.3`) and every line is numbered, so a claim can be cited as "paragraph 4.2, line 47".
 - **Prints in black and one dark green.** No background colours.
 - **The abstract is optional.** Without one, the contents take its place.
-- **The licence is one line on page 1**, linked to [docs.nucleus.engineering/license](https://docs.nucleus.engineering/license). Longer statements close the note: what each licence covers, and where the source is.
+- **The licence is on page 1**, both licences for a CERN-OHL-P note, linked to [docs.nucleus.engineering/license](https://docs.nucleus.engineering/license). Longer statements close the note: what each licence covers, and where the source is.
 
 ## Use it
 
