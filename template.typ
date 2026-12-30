@@ -82,6 +82,9 @@
   [# if author.email #]
         email: "[-author.email-]",
   [# endif #]
+  [# if author.corresponding #]
+        corresponding: true,
+  [# endif #]
   [# if author.affiliations #]
         affiliations: ([#- for aff in author.affiliations -#]"[-aff.index-]"[#- if not loop.last -#],[#- endif -#][#- endfor -#]),
   [# endif #]
