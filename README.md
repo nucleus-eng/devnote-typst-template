@@ -12,7 +12,7 @@ A Typst template for Nucleus Developer Notes (DevNotes), for use with MyST Markd
 - **Checkboxes only where the author wrote them.** See [Checkboxes](#checkboxes).
 - **Prints in black and one dark green.** No background colours.
 - **The abstract is optional.** Without one, the contents take its place.
-- **The licence is one line on page 1**, linked to [docs.nucleus.engineering/license](https://docs.nucleus.engineering/license). The longer licence and source-code statements close the note, worded as the DevNote declares them.
+- **The licence is on page 1**, both licences for a CERN-OHL-P note, linked to [docs.nucleus.engineering/license](https://docs.nucleus.engineering/license). Longer statements close the note: what each licence covers, and where the source is.
 
 ## Use it
 
